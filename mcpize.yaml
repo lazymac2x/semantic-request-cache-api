@@ -1,0 +1,6 @@
+name: semantic-request-cache-api
+description: "의미상 동일한 API 요청을 자동 감지해서 중복 호출 제거 및 이전 응답 즉시 재사용으로 비용·성능 동시 개선"
+version: 1
+runtime: typescript
+entry: src/index.js
+mcpPath: /mcp

@@ -1,0 +1,151 @@
+import { Hono } from 'hono';
+import { cors } from 'hono/cors';
+
+const app = new Hono({strict: false}).basePath('{{ROUTE}}');
+
+app.use('*', cors());
+
+// AUTO-EVOLVED-DISCOVERY-V3R2 (product-evolution phase4)
+const __SVC = '_template';
+const __VER = '1.0.0-auto';
+const __healthH = (c) => c.json({ok:true,service:__SVC,ts:new Date().toISOString()},200,{'cache-control':'no-store'});
+const __versionH = (c) => c.json({service:__SVC,version:__VER,ts:new Date().toISOString()});
+const __openapiH = (c) => c.json({openapi:'3.0.3',info:{title:__SVC,version:__VER},servers:[{url:'https://api.lazy-mac.com/_template'}],paths:{'/health':{get:{summary:'health'}},'/version':{get:{summary:'version'}}}});
+app.get('/health', __healthH);
+app.get('/version', __versionH);
+app.get('/openapi.json', __openapiH);
+// ─── Info / Health ──────────────────────────────────────────
+
+app.get('/', (c) => {
+  return c.json({
+    name: '{{NAME}} API',
+    version: '1.0.0',
+    description: 'TODO: Add description',
+    endpoints: {
+      health: 'GET {{ROUTE}}/health',
+      mcp: 'POST {{ROUTE}}/mcp (JSON-RPC 2.0)',
+      // TODO: Add your endpoints here
+    },
+  });
+});
+
+app.get('/health', (c) => {
+  return c.json({ status: 'ok', service: '{{NAME}}-worker', version: '1.0.0' });
+});
+
+app.get('/version', (c) => {
+  return c.json({
+    service: '{{NAME}}-worker',
+    version: '1.0.0',
+    route: '{{ROUTE}}',
+    runtime: 'cloudflare-workers',
+    schema: 'lazymac-standard-v1',
+    endpoints_exposed: ['/', '/health', '/version', '/openapi.json', '/mcp'],
+    built_at: new Date().toISOString(),
+  });
+});
+
+app.get('/openapi.json', (c) => {
+  return c.json({
+    openapi: '3.1.0',
+    info: {
+      title: '{{NAME}} API',
+      version: '1.0.0',
+      description: 'TODO: Add description',
+      contact: { name: 'lazymac', url: 'https://api.lazy-mac.com/' },
+      license: { name: 'MIT' },
+    },
+    servers: [{ url: 'https://api.lazy-mac.com{{ROUTE}}' }],
+    paths: {
+      '/': { get: { summary: 'Service index', responses: { 200: { description: 'JSON index' } } } },
+      '/health': { get: { summary: 'Health check', responses: { 200: { description: 'Service status' } } } },
+      '/version': { get: { summary: 'Build version', responses: { 200: { description: 'version JSON' } } } },
+      '/mcp': { post: { summary: 'MCP JSON-RPC 2.0 endpoint', responses: { 200: { description: 'MCP result' } } } },
+    },
+  });
+});
+
+// ─── API v1 Routes ──────────────────────────────────────────
+
+// TODO: Add your API routes here
+// app.get('/api/v1/example', (c) => { ... });
+// app.post('/api/v1/example', async (c) => { ... });
+
+// ─── MCP Endpoint (JSON-RPC 2.0) ───────────────────────────
+
+const MCP_SERVER_INFO = {
+  name: '{{NAME}}-api',
+  version: '1.0.0',
+};
+
+const MCP_TOOLS = [
+  // TODO: Define your MCP tools
+  // {
+  //   name: 'example_tool',
+  //   description: 'What this tool does',
+  //   inputSchema: {
+  //     type: 'object',
+  //     properties: {
+  //       param1: { type: 'string', description: 'Description' },
+  //     },
+  //     required: ['param1'],
+  //   },
+  // },
+];
+
+async function handleMcpToolCall(toolName, args) {
+  switch (toolName) {
+    // TODO: Implement tool handlers
+    // case 'example_tool':
+    //   return { content: [{ type: 'text', text: 'result' }] };
+    default:
+      throw new Error(`Unknown tool: ${toolName}`);
+  }
+}
+
+app.post('/mcp', async (c) => {
+  const body = await c.req.json();
+  const { method, id, params } = body;
+
+  switch (method) {
+    case 'initialize':
+      return c.json({
+        jsonrpc: '2.0',
+        id,
+        result: {
+          protocolVersion: '2024-11-05',
+          capabilities: { tools: { listChanged: false } },
+          serverInfo: MCP_SERVER_INFO,
+        },
+      });
+
+    case 'tools/list':
+      return c.json({
+        jsonrpc: '2.0',
+        id,
+        result: { tools: MCP_TOOLS },
+      });
+
+    case 'tools/call': {
+      try {
+        const result = await handleMcpToolCall(params.name, params.arguments || {});
+        return c.json({ jsonrpc: '2.0', id, result });
+      } catch (err) {
+        return c.json({
+          jsonrpc: '2.0',
+          id,
+          error: { code: -32603, message: err.message },
+        });
+      }
+    }
+
+    default:
+      return c.json({
+        jsonrpc: '2.0',
+        id,
+        error: { code: -32601, message: `Method not found: ${method}` },
+      });
+  }
+});
+
+export default app;

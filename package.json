@@ -1,0 +1,13 @@
+{
+  "name": "@lazymac/semantic-request-cache-worker",
+  "version": "1.0.0",
+  "description": "semantic-request-cache Worker API with MCP support",
+  "private": true,
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy"
+  },
+  "dependencies": {
+    "hono": "^4.7.0"
+  }
+}
